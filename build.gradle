@@ -1,0 +1,49 @@
+plugins {
+    id 'java'
+}
+
+group = 'slimeknights.tconstruct.mite'
+version = '1.7.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+sourceSets {
+    compileStubs {
+        java {
+            srcDirs = ['src/compileStubs/java']
+        }
+    }
+    main {
+        java {
+            srcDirs = ['src/main/java']
+        }
+        resources {
+            srcDirs = ['src/main/resources']
+        }
+        compileClasspath += sourceSets.compileStubs.output
+    }
+}
+
+dependencies {
+    compileStubsCompileOnly fileTree(dir: 'libs', include: ['*.jar'])
+    compileOnly fileTree(dir: 'libs', include: ['*.jar'])
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+    options.compilerArgs += ['-proc:none']
+}
+
+tasks.named('jar', Jar) {
+    archiveBaseName.set('TConstruct-MITE')
+    archiveVersion.set('1.7.0')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from('LICENSE') {
+        rename { 'LICENSE_MIT.txt' }
+    }
+}

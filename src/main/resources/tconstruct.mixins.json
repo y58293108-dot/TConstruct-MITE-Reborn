@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "slimeknights.tconstruct.mite.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "ItemStackTinkerMixin",
+    "DamageSourceSilverMagicMixin",
+    "EntityPlayerTinkerMixin",
+    "BlockBreakInfoAutosmeltMixin",
+    "WorldGenNetherOresMixin",
+    "ServerNetworkTinkerMixin",
+    "EnchantmentHelperTinkerMixin",
+    "ContainerEnchantmentTinkerMixin",
+    "ContainerRepairTinkerMixin",
+    "SlotCraftingTinkerMixin",
+    "ItemBucketBlazingMixin"
+  ],
+  "client": [
+    "ClientNetworkTinkerMixin",
+    "RenderItemTinkerMixin",
+    "ItemRendererTinkerMixin",
+    "RenderBlocksTinkerMixin",
+    "TileEntityRendererTinkerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

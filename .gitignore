@@ -1,0 +1,8 @@
+build/
+out/
+.gradle/
+.idea/
+*.iml
+*.class
+libs/*.jar
+!libs/.gitkeep

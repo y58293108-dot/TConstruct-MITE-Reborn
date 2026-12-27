@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "tconstruct",
+  "version": "1.7.0",
+  "environment": "*",
+  "name": "Tinkers' Construct 2 MITE (匠魂2 MITE高自由装配版)",
+  "description": "面向 Minecraft 1.6.4-MITE (FML 3.4+) 全新重构适配的匠魂独立本体 1.0.0（MIT 开源协议，保留 SlimeKnights 版权与完整源码）。支持 20 种高自由度模块化工具武器、真实 MITE 高版本金属光泽、阳光晒砖（空手可收）、增高扩容多方块冶炼炉、3D 浇铸台/浇铸口动画、银部件破尸妖暗影、镍部件 100% 免史莱姆酸蚀及 5 大 MITE 原创特殊合金。",
+  "authors": [
+    "SlimeKnights: boni, KnightMiner, mDiyo, fuj1n, ProgWML6, Sunstrike, Pillbox (Upstream Tinkers' Construct & Mantle, MIT)",
+    "MITE FML 1.0.0 Project Team"
+  ],
+  "license": "MIT",
+  "icon": "tconstruct_icon.png",
+  "contact": {
+    "homepage": "https://github.com/SlimeKnights/TinkersConstruct",
+    "sources": "https://github.com/SlimeKnights/TinkersConstruct"
+  },
+  "entrypoints": {
+    "main": [
+      "slimeknights.tconstruct.mite.TConstruct2MiteMod"
+    ],
+    "emi": [
+      "slimeknights.tconstruct.mite.compat.emi.TConstruct2EmiPlugin"
+    ]
+  },
+  "mixins": [
+    "tconstruct.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "1.6.4-mite",
+    "fishmodloader": ">=3.4.0"
+  }
+}
