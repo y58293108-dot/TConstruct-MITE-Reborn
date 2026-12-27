@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'slimeknights.tconstruct.mite'
-version = '1.7.0'
+version = '1.7.1'
 
 java {
     toolchain {
@@ -13,17 +13,11 @@ java {
 
 sourceSets {
     compileStubs {
-        java {
-            srcDirs = ['src/compileStubs/java']
-        }
+        java { srcDirs = ['src/compileStubs/java'] }
     }
     main {
-        java {
-            srcDirs = ['src/main/java']
-        }
-        resources {
-            srcDirs = ['src/main/resources']
-        }
+        java { srcDirs = ['src/main/java'] }
+        resources { srcDirs = ['src/main/resources'] }
         compileClasspath += sourceSets.compileStubs.output
     }
 }
@@ -41,9 +35,7 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('jar', Jar) {
     archiveBaseName.set('TConstruct-MITE')
-    archiveVersion.set('1.7.0')
+    archiveVersion.set('1.7.1')
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from('LICENSE') {
-        rename { 'LICENSE_MIT.txt' }
-    }
+    from('LICENSE') { rename { 'LICENSE_MIT.txt' } }
 }

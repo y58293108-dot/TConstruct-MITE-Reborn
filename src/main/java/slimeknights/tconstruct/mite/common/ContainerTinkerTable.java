@@ -38,6 +38,7 @@ public class ContainerTinkerTable extends Container {
     public String renameText = "";
     private boolean updating = false;
     private final int[] pendingConsume = new int[6];
+    private final List<ItemStack> pendingRefunds = new ArrayList<>();
 
     public ContainerTinkerTable(EntityPlayer player, TileTinkerTable tile) {
         super(player);
@@ -63,7 +64,7 @@ public class ContainerTinkerTable extends Container {
 
             @Override
             public void onPickupFromSlot(EntityPlayer p, ItemStack taken) {
-                consumeForCraft();
+                consumeForCraft(p);
                 super.onPickupFromSlot(p, taken);
                 if (p != null && p.worldObj != null) {
                     p.worldObj.playSoundAtEntity(p, "random.anvil_use", 0.55f, 1.15f);
@@ -164,15 +165,59 @@ public class ContainerTinkerTable extends Container {
         evaluateTableOutput();
     }
 
-    private void consumeForCraft() {
+    private void dispensePartBuilderRefund(EntityPlayer p, ItemStack refund) {
+        if (refund == null || refund.stackSize <= 0) return;
+        ItemStack rem = refund.copy();
+        if (this.tile != null && this.tile.tableType == BlockTinkerTable.TYPE_PART_BUILDER) {
+            // 1. First try merging onto matching stack in Part Builder material slots (Slot 2 first, then Slot 1)
+            int[] trySlots = new int[]{2, 1};
+            for (int s : trySlots) {
+                ItemStack cur = this.tile.slots[s];
+                if (cur != null && cur.itemID == rem.itemID && cur.getItemSubtype() == rem.getItemSubtype()
+                        && ItemStack.areItemStackTagsEqual(cur, rem)) {
+                    int max = cur.getMaxStackSize();
+                    int canAdd = Math.min(rem.stackSize, Math.max(0, max - cur.stackSize));
+                    if (canAdd > 0) {
+                        cur.stackSize += canAdd;
+                        rem.stackSize -= canAdd;
+                        if (rem.stackSize <= 0) return;
+                    }
+                }
+            }
+            // 2. Next try placing into an empty material slot in Part Builder (Slot 2 first, then Slot 1)
+            for (int s : trySlots) {
+                if (this.tile.slots[s] == null) {
+                    this.tile.slots[s] = rem.copy();
+                    return;
+                }
+            }
+        }
+        // 3. Fallback: put directly into player's inventory, or drop cleanly at player's feet if inventory is full
+        if (p != null) {
+            if (!p.inventory.addItemStackToInventory(rem) && p.worldObj != null && !p.worldObj.isRemote && rem.stackSize > 0) {
+                p.dropPlayerItem(rem);
+            }
+        }
+    }
+
+    private void consumeForCraft(EntityPlayer p) {
         this.updating = true;
         try {
+            List<ItemStack> refundsToGive = new ArrayList<>();
+            for (ItemStack r : this.pendingRefunds) {
+                if (r != null && r.stackSize > 0) refundsToGive.add(r.copy());
+            }
+            this.pendingRefunds.clear();
             for (int i = 0; i < 6; i++) {
                 if (this.pendingConsume[i] > 0 && this.tile.slots[i] != null) {
                     this.tile.decrStackSize(i, this.pendingConsume[i]);
                 }
                 this.pendingConsume[i] = 0;
             }
+            for (ItemStack r : refundsToGive) {
+                dispensePartBuilderRefund(p, r);
+            }
+            if (this.tile != null) this.tile.onInventoryChanged();
         } finally {
             this.updating = false;
         }
@@ -183,6 +228,7 @@ public class ContainerTinkerTable extends Container {
         this.updating = true;
         try {
             for (int i = 0; i < 6; i++) this.pendingConsume[i] = 0;
+            this.pendingRefunds.clear();
             ItemStack result = computeOutput();
             if (result != null && !this.renameText.isEmpty() && result.getItem() instanceof ItemTinkerTool) {
                 result = result.copy();
@@ -229,11 +275,13 @@ public class ContainerTinkerTable extends Container {
 
             for (TinkerAddonApi.IPartBuilderHandler h : TinkerAddonApi.getPartHandlers()) {
                 int[] cOut = new int[3];
-                ItemStack addonPart = h.tryBuildPart(pat, m1, m2, cOut);
+                List<ItemStack> rOut = new ArrayList<>();
+                ItemStack addonPart = h.tryBuildPartWithRefunds(pat, m1, m2, cOut, rOut);
                 if (addonPart != null) {
                     this.pendingConsume[0] = cOut[0];
                     this.pendingConsume[1] = cOut[1];
                     this.pendingConsume[2] = cOut[2];
+                    this.pendingRefunds.addAll(rOut);
                     return addonPart;
                 }
             }
@@ -259,25 +307,75 @@ public class ContainerTinkerTable extends Container {
                 int pIdx = pat.getItemSubtype();
                 if (pIdx < 0 || pIdx >= TinkerContent.PART_KEYS.length) return null;
                 String pKey = TinkerContent.PART_KEYS[pIdx];
-                ItemStack matSlot = m1 != null ? m1 : m2;
-                int slotUsed = m1 != null ? 1 : 2;
 
                 if ("bow_string".equals(pKey)) {
-                    if (matSlot.itemID == Item.silk.itemID && matSlot.stackSize >= 3) {
-                        this.pendingConsume[slotUsed] = 3;
+                    int s1Silk = (m1 != null && m1.itemID == Item.silk.itemID) ? m1.stackSize : 0;
+                    int s2Silk = (m2 != null && m2.itemID == Item.silk.itemID) ? m2.stackSize : 0;
+                    if (s1Silk + s2Silk >= 3) {
+                        int c1 = Math.min(3, s1Silk);
+                        int c2 = 3 - c1;
+                        this.pendingConsume[1] = c1;
+                        this.pendingConsume[2] = c2;
                         return new ItemStack(TinkerContent.PARTS[pIdx], 1, TinkerMaterials.STRING);
                     }
                     return null;
                 }
 
-                int[] match = TinkerMaterials.matchPartBuilderInput(matSlot);
-                if (match == null) return null;
-                int matId = match[0];
-                int unitsPerItem = match[1];
+                int[] match1 = m1 != null ? TinkerMaterials.matchPartBuilderInput(m1) : null;
+                int[] match2 = m2 != null ? TinkerMaterials.matchPartBuilderInput(m2) : null;
+                if (match1 == null && match2 == null) return null;
+                // If both Slot 1 & Slot 2 contain non-null items of DIFFERENT materials, reject mixed materials cleanly
+                if (m1 != null && match1 == null) return null;
+                if (m2 != null && match2 == null) return null;
+                if (match1 != null && match2 != null && match1[0] != match2[0]) return null;
+
+                int matId = match1 != null ? match1[0] : match2[0];
                 if (!TinkerMaterials.isPartBuilderAllowed(matId) || !TinkerMaterials.canMaterialMakePart(matId, pKey)) return null;
+
                 int neededUnits = TinkerContent.PART_INGOT_COSTS[pIdx] * 2;
-                if (matSlot.stackSize * unitsPerItem < neededUnits) return null;
-                this.pendingConsume[slotUsed] = (neededUnits + unitsPerItem - 1) / unitsPerItem;
+                int avail1 = match1 != null ? m1.stackSize * match1[1] : 0;
+                int avail2 = match2 != null ? m2.stackSize * match2[1] : 0;
+                if (avail1 + avail2 < neededUnits) return null;
+
+                // Consume smaller-denomination slot FIRST (e.g. refunded Planks [2] / Sticks [1] before Logs [8]!)
+                boolean secondFirst = (match1 != null && match2 != null && match2[1] < match1[1]) || (match1 == null);
+                int firstSlot = secondFirst ? 2 : 1;
+                int secondSlot = secondFirst ? 1 : 2;
+                ItemStack firstStack = secondFirst ? m2 : m1;
+                ItemStack secondStack = secondFirst ? m1 : m2;
+                int firstUnit = secondFirst ? (match2 != null ? match2[1] : 0) : (match1 != null ? match1[1] : 0);
+                int secondUnit = secondFirst ? (match1 != null ? match1[1] : 0) : (match2 != null ? match2[1] : 0);
+
+                int remNeed = neededUnits;
+                int consumedUnits = 0;
+                ItemStack refundSample = null;
+
+                if (firstStack != null && firstUnit > 0 && remNeed > 0) {
+                    int take = Math.min(firstStack.stackSize, (remNeed + firstUnit - 1) / firstUnit);
+                    this.pendingConsume[firstSlot] = take;
+                    int u = take * firstUnit;
+                    remNeed -= u;
+                    consumedUnits += u;
+                    refundSample = firstStack;
+                }
+                if (secondStack != null && secondUnit > 0 && remNeed > 0) {
+                    int take = Math.min(secondStack.stackSize, (remNeed + secondUnit - 1) / secondUnit);
+                    this.pendingConsume[secondSlot] = take;
+                    int u = take * secondUnit;
+                    remNeed -= u;
+                    consumedUnits += u;
+                    refundSample = secondStack;
+                }
+                if (remNeed > 0) {
+                    this.pendingConsume[1] = 0;
+                    this.pendingConsume[2] = 0;
+                    return null;
+                }
+
+                int excessHalfUnits = consumedUnits - neededUnits;
+                if (excessHalfUnits > 0) {
+                    this.pendingRefunds.addAll(TinkerMaterials.createPartBuilderRefunds(matId, excessHalfUnits, refundSample));
+                }
                 return new ItemStack(TinkerContent.PARTS[pIdx], 1, matId);
             }
             return null;
@@ -403,6 +501,7 @@ public class ContainerTinkerTable extends Container {
         Item toolItem = TinkerContent.TOOLS.get(cat);
         if (toolItem == null || !TinkerMaterials.canAssembleTool(cat, partMats)) {
             for (int i = 0; i < 6; i++) this.pendingConsume[i] = 0;
+            this.pendingRefunds.clear();
             return null;
         }
         return ToolBuilder.buildTool(toolItem, cat, partMats);

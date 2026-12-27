@@ -157,7 +157,8 @@ public class GuiTinkerBook extends GuiScreen {
                     "",
                     "本模组为匠魂2 (TConstruct) 独立本体 MITE 1.6.4 FishModLoader 3.4 完整移植版，",
                     "与匠魂护甲附属 (Construct's Armory, LGPL-3.0) 严格分包独立安装运行。",
-                    "JAR 包内完整附带 LICENSE_MIT.txt 原文及全部 Java 17 移植源代码 (sources/)。"
+                    "本模组开源仓库: github.com/y58293108-dot/TConstruct-MITE-Reborn",
+                    "配套匠魂护甲库: github.com/y58293108-dot/ConstructsArmory-MITE-Reborn"
             };
             for (int i = 0; i < lines.length; i++) {
                 this.fontRenderer.drawString(lines[i], bx + 14, by + 32 + i * 14, 0x222222);

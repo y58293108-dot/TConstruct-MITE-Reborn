@@ -73,13 +73,34 @@ public class ItemTinkerTool extends Item implements IMultiLayerItem {
         this.setCraftingDifficultyAsComponent(1.0f);
         this.setMaxStackSize(1);
         this.setFull3D();
-        if (category == ToolCategory.CLUB) {
-            this.setReachBonus(0.75f); // Authentic MITE-MetalClubs +0.75f extra melee reach!
-        } else if (category == ToolCategory.CLEAVER || category == ToolCategory.BATTLEAXE || category == ToolCategory.SCYTHE) {
+        // Authentic MITE 196 ItemTool reach alignment (MITE ItemTool.<init> sets 0.75f on all tools/swords!):
+        if (category == ToolCategory.CLEAVER || category == ToolCategory.BATTLEAXE
+                || category == ToolCategory.SCYTHE || category == ToolCategory.HAMMER
+                || category == ToolCategory.LONGSWORD) {
+            this.setReachBonus(0.85f);
+        } else if (category.isBowOrRanged()) {
             this.setReachBonus(0.50f);
+        } else {
+            this.setReachBonus(0.75f);
         }
         this.setUnlocalizedName("tconstruct.tool." + category.key);
         this.setCreativeTab(TinkerCreativeTabs.toolsTab());
+    }
+
+    /**
+     * Authentic MITE 196 Bare-Hand Recoil Immunity:
+     * Vanilla MITE `Item.preventsHandDamage()` only checks `this instanceof ItemTool || stick || bone`.
+     * Returning `true` ensures `EntityLiving.onMeleeAttacked` NEVER inflicts 12.5% zombie / 100% slime-blaze
+     * bare-hand recoil (`DamageSource.setHandDamage()`) and `canOnlyPerformWeakStrike()` treats the player as armed!
+     */
+    @Override
+    public boolean preventsHandDamage() {
+        return true;
+    }
+
+    @Override
+    public boolean isEffectiveAgainstBlock(Block block, int meta) {
+        return block != null && this.category.isEffectiveOn(block);
     }
 
     @Override

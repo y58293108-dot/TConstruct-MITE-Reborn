@@ -33,6 +33,10 @@ public final class TinkerAddonApi {
 
     public interface IPartBuilderHandler {
         ItemStack tryBuildPart(ItemStack patternStack, ItemStack mat1, ItemStack mat2, int[] consumeOut);
+
+        default ItemStack tryBuildPartWithRefunds(ItemStack patternStack, ItemStack mat1, ItemStack mat2, int[] consumeOut, List<ItemStack> refundOut) {
+            return tryBuildPart(patternStack, mat1, mat2, consumeOut);
+        }
     }
 
     public interface IDynamicMaterialListener {

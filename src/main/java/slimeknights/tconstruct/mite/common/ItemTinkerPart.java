@@ -39,6 +39,11 @@ public class ItemTinkerPart extends Item implements IMultiLayerItem {
     public final int partIndex;
     public final String partKey;
     public final int ingotCost;
+
+    @Override
+    public boolean preventsHandDamage() {
+        return "tool_rod".equals(this.partKey) || "tough_tool_rod".equals(this.partKey) || "club_body".equals(this.partKey);
+    }
     private Icon iconBase;
     private Icon iconContrast;
     private Icon iconMetal;

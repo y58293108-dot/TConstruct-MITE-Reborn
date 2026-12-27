@@ -1,20 +1,17 @@
-# Tinkers' Construct MITE (`TConstruct-MITE` v1.7.0 开源工程仓库)
+# TConstruct-MITE-Reborn (匠魂 MITE 重制独立版 `v1.7.1`)
 
-适配 **Minecraft 1.6.4-MITE (MITE 196)** 与 **FishModLoader (`FML >= 3.4.0`, Java 17)** 的匠魂独立本体完整开源代码仓库。
+面向 **Minecraft 1.6.4-MITE (MITE 196)** 与 **FishModLoader (`FML >= 3.4.0`, Java 17)**（支持 PC 及 Android Fold Craft Launcher / `Holy-GL4ES`）重制适配的匠魂独立本体开源仓库。
 
-## 1. 开源许可证 (MIT License)
-- 原作 Tinkers' Construct & Mantle 版权归属：`Copyright (c) SlimeKnights (boni, KnightMiner, mDiyo, fuj1n, ProgWML6, Sunstrike, Pillbox, Alexbegt)`。
-- 本工程全部 80 个 Java 源文件与配置文件均以 **MIT License** 开源（详见根目录 `LICENSE`），与附属模组 `ConArm-MITE` 的 **GNU LGPL v3.0-or-later** 完全双向兼容，绝不限制用户对附属护甲库进行任何修改、重新链接组合或逆向调试。
+- **本仓库地址**：<https://github.com/y58293108-dot/TConstruct-MITE-Reborn>
+- **配套匠魂护甲独立附属仓库**：[ConstructsArmory-MITE-Reborn](https://github.com/y58293108-dot/ConstructsArmory-MITE-Reborn)（`GNU LGPL v3.0-or-later`）
 
-## 2. 标准源码目录结构
-- `src/main/java/slimeknights/tconstruct/mite/`：匠魂本体全部 Java 17 源码（`common`、`client`、`lib`、`compat/emi`、`mixin`）
-- `src/main/java/port/tconstruct/`：兼容暮色森林 `twilight_mite` 启动字节码校验的轻量桥接接口
-- `src/main/resources/`：`fml.mod.json`、`tconstruct.mixins.json`、`LICENSE_MIT.txt`、双大小写 `zh_cn.lang` / `zh_CN.lang` 全中文汉化及全套 PNG 贴图与流体 `.mcmeta` 动画配置
-- `src/compileStubs/java/`：仅用于编译期的可选外部 API 声明桩（EMI / LWJGL / GlacierCreativeTabs），不会打包进产物 JAR
-- `build.gradle` / `settings.gradle`：标准 Gradle 构建配置
-- `build_jar.sh` / `build_jar.bat`：免 Gradle 的纯 JDK 17 一键编译打包脚本
+## 核心特性
+- **MITE 196 原版深度对齐**：原版金属 1:1 白板属性对齐、彻底移除石头工具与石部件、木质工具严格仅保留 **木棍棒** 与 **木铲**（原木制作木部件时自动按树种返还剩余木板且优先消耗散装木板）、100% 封禁一切原版附魔。
+- **2000°C 可放置无限炽焱熔岩 & 高阶合金体系**：支持 7 种 MITE 金属桶盛装与落地放置 15 级发光的 `2000°C` **炽焱熔岩**（空金属桶右键不消源方块无限盛取 / `Ctrl + 右键` 移除源方块 / `2×2` 与 `1×3` 无限熔岩池），解锁秘银及以上高阶合金与屠龙前泰坦金路线。
+- **高难特殊版暮色森林动态联动 & 60 FPS 3D 浇铸凝固动画**：自动检测高难特殊版暮色森林动态调整合金等级（最高 `15.0 级`），配备全高亮流体贴图二阶段 3D 浇铸流淌与冷却凝固显形动画及 MITE EMI 全工序配方支持。
 
-## 3. 本地编译步骤（JDK 17）
-1. 将本地游戏环境中的 `1.6.4-MITE.jar` 与 `FishModLoader-v3.4.2.jar` 复制到 `libs/` 目录下；
-2. 执行 `./build_jar.sh`（Linux / macOS / Termux）、`build_jar.bat`（Windows）或 `gradle jar`；
-3. 生成的可运行模组位于 `build/libs/TConstruct-MITE-1.7.0.jar`。
+## 开源许可 (MIT License)
+- 原作 Tinkers' Construct & Mantle 版权归属：`Copyright (c) SlimeKnights (boni, KnightMiner, mDiyo, fuj1n, ProgWML6, Sunstrike, Pillbox, Alexbegt)`，遵循 **MIT License**（详见 `LICENSE`）。
+
+## 本地编译（JDK 17）
+将 `1.6.4-MITE.jar` 与 `FishModLoader-v3.4.2.jar` 放入 `libs/` 目录，运行 `./build_jar.sh`（或 Windows 下 `build_jar.bat` / `gradle jar`），输出位于 `build/libs/TConstruct-MITE-1.7.1.jar`。

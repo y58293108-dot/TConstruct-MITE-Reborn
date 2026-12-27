@@ -18,6 +18,7 @@
 package slimeknights.tconstruct.mite.lib;
 
 import net.minecraft.Block;
+import net.minecraft.BlockLog;
 import net.minecraft.Item;
 import net.minecraft.ItemStack;
 import net.xiaoyu233.fml.FishModLoader;
@@ -741,12 +742,60 @@ public final class TinkerMaterials {
         }
     }
 
+
+    /**
+     * Converts excess half-ingot material units left over after Part Builder carving
+     * (e.g. carving a 1-plank or 3-plank wooden part out of a 4-plank Log!) into refund ItemStacks:
+     * - WOOD: 2 half-units -> 1 Block.planks (preserving exact Oak/Spruce/Birch/Jungle subtype `meta & 3`!),
+     *         1 leftover half-unit -> 1 Item.stick.
+     * - PAPER: 1 half-unit -> 1 Item.paper (e.g. carving a 2-unit part from a 3-unit Book).
+     * - Dynamic Storage Blocks (18 half-units = 9 ingots): 2 half-units -> 1 dynamic ingot.
+     */
+    public static List<ItemStack> createPartBuilderRefunds(int matId, int excessHalfUnits, ItemStack sampleInput) {
+        List<ItemStack> refunds = new ArrayList<>();
+        if (excessHalfUnits <= 0) return refunds;
+        if (matId == WOOD) {
+            int plankSub = 0;
+            if (sampleInput != null && (sampleInput.itemID == Block.wood.blockID || sampleInput.itemID == Block.planks.blockID)) {
+                plankSub = sampleInput.getItemSubtype() & 3;
+            }
+            int planks = excessHalfUnits / 2;
+            while (planks > 0) {
+                int batch = Math.min(64, planks);
+                refunds.add(new ItemStack(Block.planks, batch, plankSub));
+                planks -= batch;
+            }
+            int sticks = excessHalfUnits % 2;
+            if (sticks > 0) {
+                refunds.add(new ItemStack(Item.stick, sticks, 0));
+            }
+        } else if (matId == PAPER) {
+            int papers = excessHalfUnits;
+            while (papers > 0) {
+                int batch = Math.min(64, papers);
+                refunds.add(new ItemStack(Item.paper, batch, 0));
+                papers -= batch;
+            }
+        } else {
+            DynamicMetalBinding db = DYNAMIC_BINDINGS.get(matId);
+            if (db != null && db.ingotItem != null) {
+                int ingots = excessHalfUnits / 2;
+                while (ingots > 0) {
+                    int batch = Math.min(64, ingots);
+                    refunds.add(new ItemStack(db.ingotItem, batch, 0));
+                    ingots -= batch;
+                }
+            }
+        }
+        return refunds;
+    }
+
     /** Resolves non-metal Part Builder input stack -> int[]{materialId, halfIngotUnits (2 = 1 ingot)}. */
     public static int[] matchPartBuilderInput(ItemStack stack) {
         if (stack == null || stack.getItem() == null) return null;
         int id = stack.itemID;
         if (id == Block.planks.blockID) return new int[]{WOOD, 2};
-        if (id == Block.wood.blockID) return new int[]{WOOD, 8};
+        if (id == Block.wood.blockID || (id >= 0 && id < Block.blocksList.length && Block.blocksList[id] instanceof BlockLog)) return new int[]{WOOD, 8};
         if (id == Item.stick.itemID) return new int[]{WOOD, 1};
         // MITE 196 has NO stone tools: cobblestone/stone cannot be carved into tool parts in Part Builder!
         if (id == Item.flint.itemID) return new int[]{FLINT, 2};
