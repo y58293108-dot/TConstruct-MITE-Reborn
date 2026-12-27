@@ -1,0 +1,29 @@
+name: Unpack Repo Zip
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source tree
+        run: |
+          UNPACKED_NAMES=""
+          for z in *OpenSource-Repo*.zip; do
+            if [ -f "$z" ]; then
+              UNPACKED_NAMES="${UNPACKED_NAMES:+$UNPACKED_NAMES, }${z%.zip}"
+              unzip -o "$z"
+              rm -f "$z"
+            fi
+          done
+          chmod +x *.sh 2>/dev/null || true
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Unpack ${UNPACKED_NAMES:-open-source} tree"
+            git push
+          fi
